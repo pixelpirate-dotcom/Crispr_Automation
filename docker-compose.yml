@@ -1,0 +1,18 @@
+services:
+  choptop:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    ports:
+      - "8000:8000"
+    volumes:
+      - choptop-data:/data
+    environment:
+      - IDT_CLIENT_ID=${IDT_CLIENT_ID}
+      - IDT_CLIENT_SECRET=${IDT_CLIENT_SECRET}
+      - IDT_USERNAME=${IDT_USERNAME}
+      - IDT_PASSWORD=${IDT_PASSWORD}
+    restart: unless-stopped
+
+volumes:
+  choptop-data:

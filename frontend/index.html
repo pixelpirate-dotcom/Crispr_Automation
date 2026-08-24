@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CRISPR Automation</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="splashScreen" class="splash-screen">
+  <pre class="splash-terminal"><span class="splash-line">&gt; initializing crispr_automation...</span>
+<span class="splash-line">&gt; loading chopchop + cctop modules...</span>
+<span class="splash-line">&gt; target organism: k. phaffii (cbs 7435)</span>
+<span class="splash-line">&gt; ready_</span></pre>
+  <button type="button" id="btnEnterApp" class="splash-enter">[ Enter ]</button>
+</div>
+
+<div class="app-layout hidden" id="appLayout">
+<div class="steps-column">
+  <header>
+    <h1>CRISPR Automation</h1>
+  </header>
+
+  <section id="step-landing" class="card">
+    <h2>Choose a pipeline</h2>
+    <div class="row magenta-row">
+      <button id="btnMagenta1" class="magenta-btn">
+        <span class="magenta-title">Magenta 1</span>
+      </button>
+      <button id="btnMagenta2" class="magenta-btn">
+        <span class="magenta-title">Magenta 2</span>
+      </button>
+    </div>
+  </section>
+
+  <section id="step-project" class="card hidden">
+    <h2>1 — Project Details</h2>
+    <p class="fill-details-banner">Fill Details</p>
+    <label><b>1.1 Employee name</b>
+      <input id="employeeName" list="employeeNamesDatalist" placeholder="e.g. Jane Doe">
+      <datalist id="employeeNamesDatalist"></datalist>
+    </label>
+    <div class="row">
+      <label><b>1.2 Project code</b> <input id="projectCode" placeholder="e.g. SOP-MB-014"></label>
+      <button type="button" id="btnSuggestProjectCode" class="small-action-btn">Suggest Code</button>
+    </div>
+    <p id="suggestCodeStatus" class="small-note hidden"></p>
+    <label><b>1.3 Project title</b>
+      <input id="projectTitle" placeholder="e.g. gRNA Design and Cassette Assembly for crh1 Deletion in K. phaffii">
+    </label>
+    <label><b>1.4 Project summary</b>
+      <textarea id="projectSummary" rows="3" placeholder="What is this project doing, and why?"></textarea>
+    </label>
+    <label><b>1.5 Strategy</b>
+      <textarea id="strategy" rows="4" placeholder="Cloning/editing strategy (e.g. partially overlapping primers via Int1 gRNA Cpf1 Hyg plasmid)"></textarea>
+    </label>
+    <button type="button" id="btnContinueProject">Continue</button>
+  </section>
+
+  <section id="step-target" class="card hidden">
+    <h2>2 — Sequence Information <span id="pipelineBadge" class="badge pass"></span></h2>
+
+    <p class="fill-details-banner">Gene</p>
+    <label><b>2.1 Gene sequence details</b> <textarea id="geneDescription" rows="2" placeholder="Brief description of the gene — what it is, what it does"></textarea></label>
+    <label><b>2.2 Sequence name</b> <input id="seqName" value="target"></label>
+
+    <label><b>2.3 Target DNA sequence</b></label>
+    <div class="seq-tabs" id="seqTabs">
+      <button type="button" class="seq-tab-btn active" data-tab="paste">Paste Sequence</button>
+      <button type="button" class="seq-tab-btn" data-tab="accession">Fetch by GenBank ID</button>
+      <button type="button" class="seq-tab-btn" data-tab="geneid">Fetch by NCBI Gene ID</button>
+      <button type="button" class="seq-tab-btn" data-tab="genename">Search by Gene Name</button>
+      <button type="button" class="seq-tab-btn" data-tab="blast">BLAST Lookup</button>
+      <button type="button" class="seq-tab-btn" data-tab="cbs7435check">Check in CBS 7435</button>
+    </div>
+
+    <button type="button" id="btnLockSequence" class="small-action-btn">Lock sequence</button>
+
+    <div class="seq-tab-panel" data-panel="paste">
+      <p class="small-note">Paste your sequence directly into the box below.</p>
+    </div>
+
+    <div class="seq-tab-panel hidden" data-panel="accession">
+      <p class="small-note">Fetches the exact sequence for a GenBank ID (accession) — unambiguous, no guessing. Leave Start/End blank for the whole record, or fill them in to pull just a sub-region.</p>
+      <div class="row">
+        <label>GenBank ID <input id="fetchAccession" placeholder="e.g. LT962479.2"></label>
+        <label>Start (optional) <input id="fetchSeqStart" type="number" placeholder="e.g. 694085"></label>
+        <label>End (optional) <input id="fetchSeqStop" type="number" placeholder="e.g. 695494"></label>
+      </div>
+      <button type="button" id="btnFetchAccession">Fetch</button>
+      <p id="fetchAccessionStatus" class="small-note hidden"></p>
+      <p id="fetchAccessionGeneIdStatus" class="small-note hidden"></p>
+    </div>
+
+    <div class="seq-tab-panel hidden" data-panel="geneid">
+      <p class="small-note">If you already know the NCBI Gene ID, this resolves its exact genomic location and fetches it directly — optionally extended by a flanking region on both sides (useful for homology arms).</p>
+      <div class="row">
+        <label>NCBI Gene ID <input id="fetchGeneId" placeholder="e.g. 8200827"></label>
+        <label>Flank (bp, optional) <input id="fetchGeneFlank" type="number" placeholder="e.g. 1000"></label>
+      </div>
+      <button type="button" id="btnFetchGeneId">Fetch</button>
+      <p id="fetchGeneIdStatus" class="small-note hidden"></p>
+    </div>
+
+    <div class="seq-tab-panel hidden" data-panel="genename">
+      <p class="small-note">Searches NCBI's Gene database by name — can return multiple matches (different strains/homologs), so you pick the right one before fetching.</p>
+      <div class="row">
+        <label>Gene name <input id="searchGeneName" placeholder="e.g. crh1"></label>
+        <label>Organism (optional) <input id="searchOrganism" placeholder="e.g. Komagataella phaffii"></label>
+      </div>
+      <button type="button" id="btnSearchGene">Search</button>
+      <div id="geneSearchResults" class="output"></div>
+    </div>
+
+    <div class="seq-tab-panel hidden" data-panel="blast">
+      <p class="small-note">Last resort — if you only have a related/partial sequence (no accession or gene name), BLAST it against NCBI to identify the matching record, then fetch that hit. Can take up to a minute or more.</p>
+      <label>Query sequence <textarea id="blastQuery" rows="3" placeholder="Paste a related/partial sequence here"></textarea></label>
+      <button type="button" id="btnBlastSubmit">Run BLAST</button>
+      <p id="blastStatus" class="small-note hidden"></p>
+      <div id="blastResults" class="output"></div>
+    </div>
+
+    <div class="seq-tab-panel hidden" data-panel="cbs7435check">
+      <p class="small-note">
+        For when a gene search only turns up a different strain (e.g. GS115) —
+        paste that sequence here to check whether it's present in the CBS 7435
+        genome instead. Searched locally against CBS 7435's own cached
+        chromosomes/mitochondrion (NCBI's BLAST doesn't index this genome's
+        chromosome assemblies, so it can't be used for this check).
+      </p>
+      <label>Sequence to check <textarea id="cbs7435CheckSeq" rows="4" placeholder="Paste the sequence found under another strain"></textarea></label>
+      <button type="button" id="btnCheckCbs7435">Check</button>
+      <p id="cbs7435CheckStatus" class="small-note hidden"></p>
+      <div id="cbs7435CheckResult" class="output"></div>
+    </div>
+
+    <div class="seq-toolbar">
+      <button type="button" class="copy-btn seq-copy-btn" data-copy-target="sequence">Copy</button>
+    </div>
+    <div class="seq-box-wrap">
+      <div class="seq-highlight-layer" id="sequenceHighlightLayer" aria-hidden="true"></div>
+      <textarea id="sequence" rows="14" class="seq-highlight" placeholder="Paste ATCG sequence here"></textarea>
+    </div>
+
+    <div id="geneLinksContainer" class="link-list"></div>
+    <button type="button" id="btnAddGeneLink" class="small-action-btn">+ Add Link</button>
+
+    <p class="fill-details-banner">Protein</p>
+    <label><b>2.4 Protein sequence details</b> <textarea id="proteinDescription" rows="2" placeholder="Brief description of the protein"></textarea></label>
+    <div id="proteinLinksContainer" class="link-list"></div>
+    <button type="button" id="btnAddProteinLink" class="small-action-btn">+ Add Link</button>
+    <label><b>2.5 Actual protein sequence</b></label>
+    <div class="seq-toolbar">
+      <button type="button" class="copy-btn seq-copy-btn" data-copy-target="proteinSequence">Copy</button>
+    </div>
+    <div class="seq-box-wrap">
+      <div class="seq-highlight-layer" id="proteinSequenceHighlightLayer" aria-hidden="true"></div>
+      <textarea id="proteinSequence" rows="10" class="seq-highlight" placeholder="Paste amino acid sequence here (optional)"></textarea>
+    </div>
+
+    <p class="fill-details-banner">CHOP CHOP Parameters</p>
+    <div id="cas9Fields" class="row hidden">
+      <label><b>2.6 Nuclease</b>
+        <select id="nuclease">
+          <option>CRISPR/Cas9</option>
+          <option>CRISPR/Cas9 nickase</option>
+        </select>
+      </label>
+      <label><b>2.7 Mode</b>
+        <select id="mode">
+          <option>knock-out</option>
+          <option>knock-in</option>
+          <option>activation</option>
+          <option>repression</option>
+          <option>nanopore enrichment</option>
+        </select>
+      </label>
+      <label><b>2.8 PAM</b>
+        <select id="pam">
+          <option>NGG</option><option>NAG</option><option>NGA</option><option>NGCG</option>
+        </select>
+      </label>
+      <label><b>2.9 Scoring</b>
+        <select id="scoring">
+          <option>Doench 2016</option>
+          <option>Xu 2015</option>
+          <option>Moreno-Mateos 2015</option>
+          <option>G_20 (GC content)</option>
+        </select>
+      </label>
+      <label><b>2.10 Guide length</b>
+        <input id="sgrnaLength" type="number" value="20">
+      </label>
+    </div>
+
+    <div id="cpf1Fields" class="row hidden">
+      <label><b>2.6 5'-PAM</b>
+        <select id="cpf1Pam">
+          <option>TTN</option><option>TTTN</option><option>YTN</option><option>Custom</option>
+        </select>
+      </label>
+      <label><b>2.7 Custom PAM</b> <input id="cpf1PamCustom" placeholder="e.g. TNT"></label>
+      <label><b>2.8 Efficiency score</b>
+        <select id="cpf1Scoring">
+          <option>Kim 2018</option>
+          <option>G_20 (GC content)</option>
+          <option>None</option>
+        </select>
+      </label>
+      <label><b>2.9 Guide length</b> (no PAM)
+        <input id="cpf1GuideLength" type="number" value="23">
+      </label>
+    </div>
+    <p id="cpf1Note" class="hidden small-note">
+      Kim 2018 (Seq-deepCpf1) is computed natively by CHOPCHOP itself (same code
+      and weights the CHOPCHOP website uses), so scores match it exactly. It only
+      works when 5'-PAM is TTN or TTTN — other PAMs, or a missing server
+      environment, automatically fall back to G_20 (GC content) scoring, with a
+      warning shown after creating the run.
+    </p>
+
+    <button id="btnCreateRun">Create Run</button>
+    <div id="runSummary" class="output"></div>
+  </section>
+
+  <section id="step-chopchop" class="card hidden">
+    <h2>3 — CHOPCHOP Analysis</h2>
+    <button id="btnRunChopchop">Run CHOPCHOP</button>
+    <div id="chopchopOutput" class="output"></div>  </section>
+
+  <section id="step-cctop-scan" class="card hidden">
+    <h2>4 — CCTop Analysis</h2>
+    <p class="small-note">
+      Runs CCTop <strong>independently</strong> across your whole sequence (overlapping
+      ≤500bp chunks, since that's its input limit, reassembled and deduplicated
+      afterward) — its own candidate list, not a check against CHOPCHOP's picks.
+    </p>
+    <p id="cctopPamNote" class="small-note"></p>
+    <p class="fill-details-banner">CCTop Parameters</p>
+    <div class="row">
+      <label><b>4.1 5' limitation</b> <input id="fivePrime" value="NN" maxlength="2"></label>
+      <label><b>4.2 3' limitation</b> <input id="threePrime" value="NN" maxlength="2"></label>
+      <label><b>4.3 Max total mismatches</b> <input id="totalMm" type="number" value="4"></label>
+      <label><b>4.4 Core length</b> <input id="coreLength" type="number" value="12"></label>
+      <label><b>4.5 Max core mismatches</b> <input id="coreMm" type="number" value="2"></label>
+    </div>
+
+    <p class="fill-details-banner">My sequence (Optional)</p>
+    <label><b>4.6 Validation sequence</b> (optional) — paste a sequence here (e.g. the same
+      ≤500bp slice you submitted to the real CCTop website) to run CCTop against
+      <em>this</em> instead of the run's full sequence, for a direct side-by-side check.
+      Leave blank to scan the whole run sequence as normal.
+    </label>
+    <div class="seq-toolbar">
+      <button type="button" class="copy-btn seq-copy-btn" data-copy-target="cctopValidationSeq">Copy</button>
+    </div>
+    <div class="seq-box-wrap">
+      <div class="seq-highlight-layer" id="cctopValidationSeqHighlightLayer" aria-hidden="true"></div>
+      <textarea id="cctopValidationSeq" rows="4" class="seq-highlight" placeholder="Optional: paste a specific sequence to test here"></textarea>
+    </div>
+
+    <button id="btnRunCctopScan">Run CCTop</button>
+    <div id="cctopScanOutput" class="output"></div>  </section>
+
+  <section id="step-filter" class="card hidden">
+    <h2>5 — Filter &amp; Rank</h2>
+    <p class="small-note">
+      Merges the CHOPCHOP (3) and CCTop (4) results you just ran by matching
+      guide sequence, then applies the filters below to narrow down to your best
+      candidates. Run both 3 and 4 at least once first.
+    </p>
+    <div class="row">
+      <label><b>5.1 Min efficiency</b> (CHOPCHOP) <input id="filterMinEfficiency" type="number" step="0.01" placeholder="e.g. 0.5"></label>
+      <label><b>5.2 Min GC%</b> <input id="filterMinGc" type="number" placeholder="e.g. 40"></label>
+      <label><b>5.3 Max GC%</b> <input id="filterMaxGc" type="number" placeholder="e.g. 60"></label>
+      <label><b>5.4 Max CHOPCHOP off-targets</b> <input id="filterMaxChopchopOt" type="number" placeholder="e.g. 0"></label>
+      <label><b>5.5 Max CCTop off-targets</b> <input id="filterMaxCctopOt" type="number" placeholder="e.g. 0"></label>
+      <label><b>5.6 Min CRISPRater score</b>
+        <select id="filterMinCrisprater">
+          <option value="">Any</option>
+          <option value="LOW">LOW or better</option>
+          <option value="MEDIUM">MEDIUM or better</option>
+          <option value="HIGH">HIGH only</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <label class="checkbox-label"><input id="filterExcludeSelfComp" type="checkbox"> <b>5.7</b> Exclude self-complementary guides</label>
+      <label class="checkbox-label"><input id="filterExcludeExonicOt" type="checkbox"> <b>5.8</b> Exclude guides with an Exonic off-target (CCTop)</label>
+      <label class="checkbox-label"><input id="filterBothOnly" type="checkbox"> <b>5.9</b> Only guides found by both tools</label>
+    </div>
+    <label><b>5.10 Sort by</b>
+      <select id="filterSortBy">
+        <option value="efficiency">CHOPCHOP efficiency (high to low)</option>
+        <option value="cctop_score">CCTop score (high to low)</option>
+        <option value="off_targets">Total off-targets (low to high)</option>
+      </select>
+    </label>
+
+    <button id="btnApplyFilters">Apply Filters</button>
+    <div id="filterOutput" class="output"></div>
+
+    <div id="selectedGuideBar" class="selected-guide-bar hidden">
+      <span id="selectedGuideSummary"></span>
+      <button id="btnBuildCassette">Build Cassette</button>
+    </div>
+    <div id="cassetteOutput" class="output"></div>  </section>
+
+  <section id="step-primer" class="card hidden">
+    <h2>6 — Primer Designing</h2>
+    <p class="small-note">
+      Magenta 2 (Cpf1) only. Builds the forward/reverse primer pair used to PCR
+      the selected guide into the PRISM-2 cassette's Direct Repeat + HDV junction —
+      only the forward primer changes per guide; the reverse primer is fixed.
+    </p>
+    <button id="btnDesignPrimers">Design Primers</button>
+    <div id="primerOutput" class="output"></div>
+
+    <h3>Primer Set</h3>
+    <p class="small-note">
+      Every primer used anywhere in this run — the 3 above are added automatically.
+      Click any name below to rename it (e.g. to your lab's own primer ID, like
+      "H731"). Register any other lab-standard primers here (colony-PCR,
+      sequencing, etc.) so they're selectable in the Tm Calculator and IDT steps
+      below. Sequences are always read 5' → 3'.
+    </p>
+    <div id="primerSetList" class="primer-set-list"></div>
+
+    <p class="fill-details-banner">Add your primers</p>
+    <label><b>Search registered primers</b> (Hyderabad/Bangalore log) — pick one below to
+      auto-fill its name and sequence, or just type your own into 6.1/6.2.
+      <input id="primerRegistrySearch" placeholder="e.g. DIPS H-5, or a target name" autocomplete="off">
+    </label>
+    <div id="primerRegistryResults" class="primer-registry-results hidden"></div>
+
+    <div class="row">
+      <label><b>6.1 Name</b> <input id="newPrimerName" placeholder="e.g. B101"></label>
+      <label><b>6.2 Sequence</b> (5' → 3') <input id="newPrimerSeq" placeholder="e.g. TCTCACTTAATCTTCTGTACTCTGAAG"></label>
+      <button type="button" id="btnAddPrimer">Add Primer</button>
+    </div>
+    <p id="addPrimerError" class="hidden"></p>
+
+    <button type="button" id="btnLockPrimers">Lock Primers</button>
+    <div id="lockedPrimersOutput" class="output"></div>  </section>
+
+  <section id="step-tm" class="card hidden">
+    <h2>7 — Tm Calculator</h2>
+    <p class="small-note">
+      Reproduces NEB's own Tm Calculator (nearest-neighbor thermodynamics +
+      NEB's per-polymerase buffer corrections). Pre-filled from Step 6 — edit
+      either box if you want to compute Tm for something else. Use "+ Add
+      another Tm calculation" if you want to check more than one primer pair
+      (e.g. under different polymerases) — every calculation you run is kept
+      and shown in the SOP.
+    </p>
+    <datalist id="primerSetDatalist"></datalist>
+    <div id="tmBlocksContainer"></div>
+    <button type="button" id="btnAddTmBlock" class="small-action-btn">+ Add another Tm calculation</button>
+    <div id="tmOutput" class="output"></div>  </section>
+
+  <section id="step-idt" class="card hidden">
+    <h2>8 — IDT OligoAnalyzer</h2>
+    <p class="small-note">
+      IDT's own automated API is currently blocked by an account-side issue
+      on their end (in progress with IDT support). Until that's resolved,
+      copy each primer below and paste it into IDT's real OligoAnalyzer tool
+      for exact results.
+    </p>
+    <label><b>8.1 Primer 1</b> <input id="idtPrimer1" placeholder="Primer 1 sequence" list="primerSetDatalist"></label>
+    <button class="copy-btn" data-copy-target="idtPrimer1">Copy Primer 1</button>
+    <label><b>8.2 Primer 2</b> <input id="idtPrimer2" placeholder="Primer 2 sequence" list="primerSetDatalist"></label>
+    <button class="copy-btn" data-copy-target="idtPrimer2">Copy Primer 2</button>
+    <div class="row">
+      <button id="btnOpenIdt" type="button">Open IDT OligoAnalyzer ↗</button>
+    </div>
+    <div id="idtOutput" class="output"></div>
+
+    <p class="small-note">
+      Once you have IDT's results on screen, take a screenshot, click the box
+      below, and paste it (Ctrl+V) — it's saved with this guide and will be
+      embedded in the SOP later.
+    </p>
+    <div id="screenshotPasteZone" class="paste-zone" tabindex="0">
+      Click here, then paste a screenshot (Ctrl+V)
+    </div>
+    <div id="screenshotGallery" class="screenshot-gallery"></div>
+
+    <p class="small-note">
+      Prefer a full page over screenshots? Save IDT's results page as a
+      single file (Chrome: Ctrl+S → "Webpage, Single File", gives a
+      <span class="mono">.mhtml</span>) and upload it here — it's converted
+      to a clean PDF automatically, no length limit like screenshots have.
+    </p>
+    <button id="btnUploadDocument" type="button">Upload .mhtml page</button>
+    <input id="documentFileInput" type="file" accept=".mhtml,.mht" class="hidden">
+    <div id="documentGallery" class="screenshot-gallery"></div>
+
+    <p class="small-note">
+      IDT OligoAnalyzer is optional — if you don't use it, just skip ahead.
+    </p>
+    <button type="button" id="btnSkipIdt">Skip / Continue →</button>  </section>
+
+  <section id="step-homology" class="card hidden">
+    <h2>9 — Homology Arm Builder</h2>
+    <p class="small-note">
+      Builds a homology-arm knock-in/knock-out donor. Knock-out arms flank a
+      gene's own coordinates; knock-in arms flank the cut site of a guide
+      picked in Step 5 instead, straight from a fresh, independent NCBI fetch
+      when the run's target sequence has a known genomic origin (or sliced
+      from the sequence already in hand otherwise) — not the sequence already
+      used in Step 2.
+    </p>
+
+    <label><b>9.1 Strategy</b>
+      <select id="homStrategy">
+        <option value="knock-out">Knock-out — arms flank the gene body</option>
+        <option value="knock-in">Knock-in — arms flank the guide's cut site</option>
+      </select>
+    </label>
+
+    <div id="homKnockoutFields">
+      <div class="row">
+        <label><b>9.2 NCBI Gene ID</b> <input id="homGeneId" placeholder="e.g. 8200827"></label>
+      </div>
+      <p class="small-note-inline">— or identify the locus by GenBank ID + coordinates instead:</p>
+      <div class="row">
+        <label><b>9.3 GenBank ID</b> <input id="homAccession" placeholder="e.g. NC_012963.1"></label>
+        <label><b>9.4 Gene start</b> <input id="homGeneStart" type="number" placeholder="e.g. 1114881"></label>
+        <label><b>9.5 Gene end</b> <input id="homGeneEnd" type="number" placeholder="e.g. 1116227"></label>
+        <label><b>9.6 Strand</b>
+          <select id="homStrand"><option value="plus">plus</option><option value="minus">minus</option></select>
+        </label>
+      </div>
+    </div>
+
+    <div id="homKnockinFields" class="hidden">
+      <label><b>9.7 Guide (from Step 5)</b>
+        <select id="homGuideSelect"><option value="">Run Step 5's filters first to pick a guide</option></select>
+      </label>
+      <p id="homGuideNote" class="small-note-inline"></p>
+    </div>
+
+    <div class="row">
+      <label><b>9.8 Upstream arm length (bp)</b> <input id="homUpstreamBp" type="number" value="1000"></label>
+      <label><b>9.9 Downstream arm length (bp)</b> <input id="homDownstreamBp" type="number" value="1000"></label>
+    </div>
+    <button type="button" id="btnBuildHomologyArms">Build Homology Arms</button>
+    <p id="homologyStatus" class="small-note hidden"></p>
+    <div id="homologyOutput" class="output"></div>
+
+    <label><b>9.10 Insert / marker sequence</b> <span id="homInsertOptionalNote" class="small-note-inline">(optional for knock-out — only used if you're also dropping in a marker; required for knock-in, the gene of interest being inserted)</span>
+      <textarea id="homInsertSeq" rows="3" placeholder="Paste the sequence to be inserted between the two arms"></textarea>
+    </label>
+    <button type="button" id="btnBuildFullDonor">Build Full Donor Construct</button>
+    <p id="homologyDonorStatus" class="small-note hidden"></p>
+
+    <div id="armPrimersSection">
+      <h3>Primers for this construct</h3>
+      <p id="armPrimersLockedNote" class="small-note">
+        Build the full donor construct above first — these primer tools design from the arms
+        you just saved.
+      </p>
+
+      <div class="arm-primer-tool">
+        <p class="fill-details-banner">Outer primers</p>
+        <p class="small-note">
+          Spans the full arm-to-arm region (5' end of the upstream arm to 3' end of the
+          downstream arm) — used to amplify/build the donor construct itself.
+        </p>
+        <div class="row">
+          <label><b>9.11 Forward primer length (bp)</b> <input id="outerForwardLenBp" type="number" value="27"></label>
+          <label><b>9.12 Reverse primer length (bp)</b> <input id="outerReverseLenBp" type="number" value="19"></label>
+        </div>
+        <button type="button" id="btnBuildOuterPrimers" disabled>Design Outer Primers</button>
+        <p id="outerPrimersStatus" class="small-note hidden"></p>
+        <div id="outerPrimersOutput" class="output"></div>
+      </div>
+
+      <div class="arm-primer-tool">
+        <p class="fill-details-banner">Junction / overlap primers</p>
+        <p class="small-note">
+          Each primer's tail is a copy of the <em>other</em> arm's end, not something that binds
+          the template — so independently-amplified upstream-arm and downstream-arm products
+          share an overlapping end, letting them be fused directly (overlap-extension PCR /
+          Gibson Assembly) with nothing in between. Assumes a direct arm-to-arm fusion (no
+          insert) — for a knock-in with an insert, this pair isn't the right tool.
+        </p>
+        <div class="row">
+          <label><b>9.13 Forward tail length (bp)</b> <input id="junctionFwdTailLenBp" type="number" value="10"></label>
+          <label><b>9.14 Forward binding length (bp)</b> <input id="junctionFwdBindLenBp" type="number" value="25"></label>
+        </div>
+        <div class="row">
+          <label><b>9.15 Reverse tail length (bp)</b> <input id="junctionRevTailLenBp" type="number" value="10"></label>
+          <label><b>9.16 Reverse binding length (bp)</b> <input id="junctionRevBindLenBp" type="number" value="26"></label>
+        </div>
+        <button type="button" id="btnBuildJunctionPrimers" disabled>Design Junction Primers</button>
+        <p id="junctionPrimersStatus" class="small-note hidden"></p>
+        <div id="junctionPrimersOutput" class="output"></div>
+      </div>
+
+      <div class="arm-primer-tool">
+        <p class="fill-details-banner">Confirmation / genotyping primers</p>
+        <p class="small-note">
+          Sits outside both homology arms, in native genomic sequence unaffected by the edit —
+          so the resulting amplicon size differs between the WT and edited allele, confirming
+          the edit actually happened (unlike the two pairs above, which look the same either
+          way). Both the distance outside the arm and the primer length are yours to choose.
+        </p>
+        <div class="row">
+          <label><b>9.17 Forward offset outside upstream arm (bp)</b> <input id="confirmFwdOffsetBp" type="number" value="200"></label>
+          <label><b>9.18 Forward primer length (bp)</b> <input id="confirmFwdLenBp" type="number" value="21"></label>
+        </div>
+        <div class="row">
+          <label><b>9.19 Reverse offset outside downstream arm (bp)</b> <input id="confirmRevOffsetBp" type="number" value="200"></label>
+          <label><b>9.20 Reverse primer length (bp)</b> <input id="confirmRevLenBp" type="number" value="21"></label>
+        </div>
+        <button type="button" id="btnBuildConfirmationPrimers" disabled>Design Confirmation Primers</button>
+        <p id="confirmationPrimersStatus" class="small-note hidden"></p>
+        <div id="confirmationPrimersOutput" class="output"></div>
+      </div>
+    </div>
+
+    <button type="button" id="btnContinueHomology">Continue →</button>  </section>
+
+  <section id="step-final-sop" class="card hidden">
+    <h2>10 — Final SOP</h2>
+    <p class="small-note">
+      Your SOP document, built from everything entered and computed across
+      the run so far.
+    </p>    <a id="btnDownloadSop" class="download-sop-link" href="#" target="_blank" rel="noopener">Download SOP (PDF)</a>
+  </section>
+</div>
+
+<div class="sop-live-pane">
+  <div class="sop-live-header">
+    <b>Live SOP Preview</b>
+    <span id="sopLiveUpdatedAt" class="small-note-inline"></span>
+    <button type="button" id="btnRefreshLiveSop" class="small-action-btn">Refresh now</button>
+  </div>
+  <div id="sopLivePlaceholder" class="sop-live-placeholder">
+    Create a run in Step 2 to start seeing the SOP update live here as you fill in the app.
+  </div>
+  <iframe id="sopLiveFrame" class="sop-live-frame hidden" title="Live SOP Preview"></iframe>
+</div>
+</div>
+
+  <script src="app.js"></script>
+</body>
+</html>

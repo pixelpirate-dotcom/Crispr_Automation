@@ -1,0 +1,13 @@
+.env
+__pycache__/
+*.pyc
+.DS_Store
+desktop.ini
+.claude/
+
+# stray reference/scratch files at the repo root — not part of the app
+/*.pdf
+/*.zip
+/*.mhtml
+/*.xls
+/*.dna

@@ -1,0 +1,15 @@
+fastapi==0.115.0
+uvicorn[standard]==0.30.6
+pydantic==2.9.2
+pandas==2.2.2
+numpy==1.26.4
+scipy==1.13.1
+biopython==1.83
+cctop
+bx-python==0.11.0
+polymerase-tm==2.3.2
+requests==2.32.3
+python-multipart==0.0.12
+weasyprint
+beautifulsoup4==4.12.3
+openpyxl==3.1.5
