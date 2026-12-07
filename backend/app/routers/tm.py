@@ -60,6 +60,17 @@ def build_tm(run_id: str, payload: TmBuildIn):
         polymerase_description=poly_option["description"] if poly_option else payload.polymerase,
         primer1_label=payload.primer1_label,
         primer2_label=payload.primer2_label,
+        slot_key=payload.slot_key,
     )
-    run.tm_results.append(out.model_dump())
+
+    # Recalculating the same Step 7 box (same slot_key) replaces its own
+    # entry in place instead of piling up a new SOP table row every click.
+    existing_idx = next(
+        (i for i, r in enumerate(run.tm_results) if payload.slot_key and r.get("slot_key") == payload.slot_key),
+        None,
+    )
+    if existing_idx is not None:
+        run.tm_results[existing_idx] = out.model_dump()
+    else:
+        run.tm_results.append(out.model_dump())
     return out

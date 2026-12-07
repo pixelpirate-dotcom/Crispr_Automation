@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import Dict, List, Optional
 from pydantic import BaseModel, Field
 
 
@@ -26,6 +26,48 @@ class CreateRunIn(BaseModel):
     protein_description: str = ""
     protein_links: List[LinkItem] = []
     protein_sequence: str = ""
+
+    # Admin/record-keeping rows the "Design gRNA" SOP template asks for that
+    # the app otherwise has no computed source for — plain user-entered text.
+    approver: str = ""
+    reviewer: str = ""
+    project_goal: str = ""
+    reference_paper: str = ""
+    antibiotic_marker: str = ""
+    template_name: str = ""
+    plasmid_name: str = ""
+    glycerol_stock: str = ""
+    magenta_grna_replaced: str = ""
+    magenta_orientation_checked: str = ""
+    magenta_six_bp_checked: str = ""
+    magenta_antibiotic_marker: str = ""
+    magenta_annealing_temp: str = ""
+    magenta_sequencing_primer: str = ""
+    hom_alignment_checked: str = ""
+    hom_parent_px_strain: str = ""
+    hom_antibiotic_resistance_parent: str = ""
+    hom_grna_plasmid: str = ""
+    hom_construct_gene: str = ""
+    hom_construct_promoter: str = ""
+    hom_construct_terminator: str = ""
+    hom_construct_has_antibiotic_cassette: str = ""
+    hom_construct_antibiotic_cassette_marker: str = ""
+    hom_snapgene_file: str = ""
+    hom_vector_backbone_template: str = ""
+    hom_insert1_template: str = ""
+    hom_insert2_template: str = ""
+    hom_insert3_template: str = ""
+    hom_insert4_template: str = ""
+    hom_restriction_digestion_confirmation: str = ""
+    hom_sequencing_primers_region: str = ""
+    hom_deletion_manual: Dict[str, List[str]] = {}
+    hom_strategy_description: str = ""
+    hom_px_strain_amplification: str = ""
+    hom_other_expected_positive: str = ""
+    hom_other_expected_negative: str = ""
+    hom_comment: str = ""
+    hom_project_folder_link: str = ""
+    hom_overexpr_manual: Dict[str, List[str]] = {}
 
     # Genomic provenance of `sequence` above, when it was filled by Step 2's
     # "Fetch by Accession" or "Fetch by Gene ID" tabs — lets Step 8's
@@ -65,6 +107,7 @@ class CreateRunIn(BaseModel):
 class RunSummaryOut(BaseModel):
     run_id: str
     sequence_name: str
+    sequence: str = ""
     nuclease_family: str
     length: int
     gc_percent: float
@@ -85,6 +128,45 @@ class RunSummaryOut(BaseModel):
     protein_description: str = ""
     protein_links: List[LinkItem] = []
     protein_sequence: str = ""
+    approver: str = ""
+    reviewer: str = ""
+    project_goal: str = ""
+    reference_paper: str = ""
+    antibiotic_marker: str = ""
+    template_name: str = ""
+    plasmid_name: str = ""
+    glycerol_stock: str = ""
+    magenta_grna_replaced: str = ""
+    magenta_orientation_checked: str = ""
+    magenta_six_bp_checked: str = ""
+    magenta_antibiotic_marker: str = ""
+    magenta_annealing_temp: str = ""
+    magenta_sequencing_primer: str = ""
+    hom_alignment_checked: str = ""
+    hom_parent_px_strain: str = ""
+    hom_antibiotic_resistance_parent: str = ""
+    hom_grna_plasmid: str = ""
+    hom_construct_gene: str = ""
+    hom_construct_promoter: str = ""
+    hom_construct_terminator: str = ""
+    hom_construct_has_antibiotic_cassette: str = ""
+    hom_construct_antibiotic_cassette_marker: str = ""
+    hom_snapgene_file: str = ""
+    hom_vector_backbone_template: str = ""
+    hom_insert1_template: str = ""
+    hom_insert2_template: str = ""
+    hom_insert3_template: str = ""
+    hom_insert4_template: str = ""
+    hom_restriction_digestion_confirmation: str = ""
+    hom_sequencing_primers_region: str = ""
+    hom_deletion_manual: Dict[str, List[str]] = {}
+    hom_strategy_description: str = ""
+    hom_px_strain_amplification: str = ""
+    hom_other_expected_positive: str = ""
+    hom_other_expected_negative: str = ""
+    hom_comment: str = ""
+    hom_project_folder_link: str = ""
+    hom_overexpr_manual: Dict[str, List[str]] = {}
 
 
 class RunMetadataPatchIn(BaseModel):
@@ -104,6 +186,45 @@ class RunMetadataPatchIn(BaseModel):
     protein_description: str = ""
     protein_links: List[LinkItem] = []
     protein_sequence: str = ""
+    approver: str = ""
+    reviewer: str = ""
+    project_goal: str = ""
+    reference_paper: str = ""
+    antibiotic_marker: str = ""
+    template_name: str = ""
+    plasmid_name: str = ""
+    glycerol_stock: str = ""
+    magenta_grna_replaced: str = ""
+    magenta_orientation_checked: str = ""
+    magenta_six_bp_checked: str = ""
+    magenta_antibiotic_marker: str = ""
+    magenta_annealing_temp: str = ""
+    magenta_sequencing_primer: str = ""
+    hom_alignment_checked: str = ""
+    hom_parent_px_strain: str = ""
+    hom_antibiotic_resistance_parent: str = ""
+    hom_grna_plasmid: str = ""
+    hom_construct_gene: str = ""
+    hom_construct_promoter: str = ""
+    hom_construct_terminator: str = ""
+    hom_construct_has_antibiotic_cassette: str = ""
+    hom_construct_antibiotic_cassette_marker: str = ""
+    hom_snapgene_file: str = ""
+    hom_vector_backbone_template: str = ""
+    hom_insert1_template: str = ""
+    hom_insert2_template: str = ""
+    hom_insert3_template: str = ""
+    hom_insert4_template: str = ""
+    hom_restriction_digestion_confirmation: str = ""
+    hom_sequencing_primers_region: str = ""
+    hom_deletion_manual: Dict[str, List[str]] = {}
+    hom_strategy_description: str = ""
+    hom_px_strain_amplification: str = ""
+    hom_other_expected_positive: str = ""
+    hom_other_expected_negative: str = ""
+    hom_comment: str = ""
+    hom_project_folder_link: str = ""
+    hom_overexpr_manual: Dict[str, List[str]] = {}
 
 
 class ChopchopGuide(BaseModel):
@@ -299,7 +420,19 @@ class CassetteBuildOut(BaseModel):
 
 
 class PrimerBuildIn(BaseModel):
-    sequence: str  # 23nt Cpf1 protospacer, no PAM
+    sequence: str  # 23nt Cpf1 protospacer, no PAM (20nt for Cas9)
+    # Auto-length-by-Tm for Cas9's (Magenta 1) Confirmation Primer only. Its
+    # 3' end is always pinned at the protospacer's own last base (so it
+    # never reads past the guide into the scaffold) — when both given, its
+    # 5' anchor into the HH ribozyme body grows/shrinks instead of staying a
+    # fixed 3bp, until its Tm (NEB nearest-neighbor math, same engine as
+    # Step 7/Outer/Junction/Confirmation Primers) lands inside
+    # [target_tm_min, target_tm_max]. No effect for Cpf1 (Magenta 2) — its
+    # third primer (reverse complement of the guide) has no anchor to grow.
+    target_tm_min: Optional[float] = None
+    target_tm_max: Optional[float] = None
+    polymerase: str = "phusion_hf"
+    primer_conc_nM: Optional[float] = None
 
 
 class PrimerBuildOut(BaseModel):
@@ -307,6 +440,22 @@ class PrimerBuildOut(BaseModel):
     forward_primer: str
     reverse_primer: str
     grna_specific_primer: str
+    grna_specific_tm: Optional[float] = None
+    # Cas9 (Magenta 1) only: the forward primer's 5' portion (HH ribozyme
+    # tail + protospacer) is a non-binding overhang introducing the new
+    # guide — only its 3' end (a slice of the fixed scaffold, already
+    # present in the destination vector) actually anneals to template, so
+    # that's the part Tm should be computed on. None for Cpf1 (Magenta 2).
+    forward_tail: Optional[str] = None
+    forward_binding: Optional[str] = None
+    # Same idea, mirrored for the reverse primer: its OWN 3' end (the last
+    # 25bp of the actual oligo — the reverse complement of the HTX1 tail,
+    # since reverse-complementing flips which end is which) anneals to the
+    # already-present HTX1 promoter; its 5' end (revcomp of the RC-linker +
+    # HH ribozyme) is the non-binding overhang.
+    reverse_tail: Optional[str] = None
+    reverse_binding: Optional[str] = None
+    warnings: List[str] = []
 
 
 class PrimerSetItem(BaseModel):
@@ -314,6 +463,26 @@ class PrimerSetItem(BaseModel):
     name: str
     sequence: str
     source: str  # "auto" (from Step 4's pipeline) | "manual" (user-added)
+    # Which auto-designer produced this entry ("cassette" | "outer" |
+    # "junction" | "confirmation"), so re-running one designer only replaces
+    # its OWN previous entries — not "auto" entries from a different one.
+    # Empty for manually-added primers.
+    category: str = ""
+    # Stable per-role tag ("forward", "outer_fwd", "junction_fwd_0", ...) —
+    # survives renaming, so a consumer (e.g. the Step 9 donor GenBank
+    # builder) can still find "the outer forward primer" by role after the
+    # user's renamed it, rather than by its now-changed display name.
+    role: str = ""
+
+
+class HomologyArmPatchIn(BaseModel):
+    """Renames and/or edits an already-built arm in place — same rename/
+    edit-sequence flexibility as a Primer Set entry, without rebuilding the
+    whole donor (no fresh NCBI fetch)."""
+    upstream_arm_name: Optional[str] = None
+    downstream_arm_name: Optional[str] = None
+    upstream_arm: Optional[str] = None
+    downstream_arm: Optional[str] = None
 
 
 class AddPrimerIn(BaseModel):
@@ -345,12 +514,16 @@ class PolymeraseOption(BaseModel):
 class TmBuildIn(BaseModel):
     primer1: str
     primer2: str
-    polymerase: str = "q5"
+    polymerase: str = "phusion_hf"
     primer_conc_nM: Optional[float] = None
     # Primer Set names, if primer1/primer2 came from picking a dropdown entry
     # rather than free typing — purely for labeling the stored result.
     primer1_label: Optional[str] = None
     primer2_label: Optional[str] = None
+    # Identifies which "Calculation N" box on Step 7 this came from. Recalculating
+    # the same box replaces its own stored result instead of appending a new one;
+    # omitting it (or a never-seen key) always appends.
+    slot_key: Optional[str] = None
 
 
 class TmBuildOut(BaseModel):
@@ -368,6 +541,7 @@ class TmBuildOut(BaseModel):
     polymerase_description: str = ""
     primer1_label: Optional[str] = None
     primer2_label: Optional[str] = None
+    slot_key: Optional[str] = None
 
 
 class IdtAnalyzeIn(BaseModel):
@@ -405,6 +579,7 @@ class DocumentOut(BaseModel):
     source_filename: str
     url: str
     has_idt_data: bool = False
+    primer_slot: str = ""
 
 
 class NcbiFetchOut(BaseModel):
@@ -417,6 +592,12 @@ class NcbiFetchOut(BaseModel):
 
 class NcbiGeneIdForAccessionOut(BaseModel):
     gene_id: Optional[str] = None
+
+
+class NcbiProteinForGeneOut(BaseModel):
+    header: Optional[str] = None
+    sequence: Optional[str] = None
+    protein_id: Optional[str] = None
 
 
 class NcbiSearchCandidate(BaseModel):
@@ -460,11 +641,35 @@ class GeneAtLocationOut(BaseModel):
 class SnapGeneBuildIn(BaseModel):
     protospacer: str
     guide_name: str = "New gRNA"
+    nuclease_family: str = Field("Cpf1", pattern="^(Cas9|Cpf1)$")
+    # Swaps the template's own KanR resistance marker for a different one —
+    # "kanamycin" (default) is the template's own marker, no swap needed.
+    antibiotic: str = "kanamycin"
+    # /build-genbank only: when given, replaces the template's own stale
+    # saved primers with this run's locked Primer Set instead (see
+    # snapgene_service.build_cas9_genbank_file). Ignored by /build.
+    run_id: Optional[str] = None
 
 
 class OuterPrimersIn(BaseModel):
     forward_length_bp: int = 27
     reverse_length_bp: int = 19
+    # Auto-length-by-Tm: when both given, the lengths above are ignored and
+    # the shortest length landing inside [target_tm_min, target_tm_max] is
+    # found instead (falls back to whichever length lands closest to the
+    # range's midpoint if none land inside it exactly), using NEB's own
+    # nearest-neighbor Tm math (same engine as Step 7's Tm Calculator).
+    target_tm_min: Optional[float] = None
+    target_tm_max: Optional[float] = None
+    polymerase: str = "phusion_hf"
+    primer_conc_nM: Optional[float] = None
+    # Only used when the run has a vector_backbone_sequence saved (from
+    # Step 9's "Build Full Donor Construct") — how much of the backbone's
+    # own end to copy as each outer primer's non-binding tail, so the donor
+    # PCR product and the backbone PCR product can be fused by Gibson
+    # Assembly / overlap-extension. Tm/Ta below are for the binding portion
+    # only (the tail doesn't anneal in the first PCR cycle).
+    vector_tail_length_bp: int = 20
 
 
 class OuterPrimersOut(BaseModel):
@@ -472,6 +677,16 @@ class OuterPrimersOut(BaseModel):
     reverse_primer: str
     forward_length_bp: int
     reverse_length_bp: int
+    forward_tm: float
+    reverse_tm: float
+    anneal_at: float
+    primer_conc_nM: float
+    polymerase_description: str = ""
+    forward_tail: Optional[str] = None
+    forward_binding: Optional[str] = None
+    reverse_tail: Optional[str] = None
+    reverse_binding: Optional[str] = None
+    warnings: List[str] = []
 
 
 class JunctionPrimersIn(BaseModel):
@@ -482,29 +697,79 @@ class JunctionPrimersIn(BaseModel):
     forward_binding_length_bp: int = 25
     reverse_tail_length_bp: int = 10
     reverse_binding_length_bp: int = 26
+    # Auto-length-by-Tm: when both given, the binding lengths above are
+    # ignored and each seam's binding length is instead grown until its own
+    # Tm (NEB's nearest-neighbor math, same engine as Step 7/Outer Primers)
+    # lands inside [target_tm_min, target_tm_max] — same idea as Outer
+    # Primers' own target-Tm mode, just run once per seam instead of once.
+    # Tail lengths are never Tm-targeted: a tail is a non-binding overlap
+    # copied from the other segment's end, not something that anneals here.
+    target_tm_min: Optional[float] = None
+    target_tm_max: Optional[float] = None
+    polymerase: str = "phusion_hf"
+    primer_conc_nM: Optional[float] = None
 
 
-class JunctionPrimersOut(BaseModel):
+class JunctionPrimerPair(BaseModel):
+    # One pair per seam along [upstream arm] -> [insert part(s), if any] ->
+    # [downstream arm] — a single-piece (or no) insert has exactly one seam;
+    # a multi-part insert (e.g. promoter + gene + terminator) has one seam
+    # per boundary, matching how a real multi-part donor is actually built
+    # and confirmed (verified against a real "C11 ERV29 ... Homology for
+    # rad52" plasmid's own primer set).
+    seam_name: str
     forward_primer: str
     forward_tail: str
     forward_binding: str
+    forward_tail_length_bp: int
+    forward_binding_length_bp: int
+    forward_tm: Optional[float] = None
     reverse_primer: str
     reverse_tail: str
     reverse_binding: str
-    forward_tail_length_bp: int
-    forward_binding_length_bp: int
     reverse_tail_length_bp: int
     reverse_binding_length_bp: int
+    reverse_tm: Optional[float] = None
+    warnings: List[str] = []
+
+
+class JunctionPrimersOut(BaseModel):
+    # Per-seam lengths/Tm live on each pair now, not here — in target-Tm mode
+    # each seam's own sequence composition can land on a different binding
+    # length, so a single global "the" length no longer means anything.
+    pairs: List[JunctionPrimerPair]
+    primer_conc_nM: Optional[float] = None
+    polymerase_description: str = ""
 
 
 class ConfirmationPrimersIn(BaseModel):
-    # How far outside each homology arm's own outer boundary the primer
-    # sits, and how long each primer is — independently chosen per side,
-    # not forced equal, since the right distance/length varies per locus.
+    # Fixed-offset-and-length mode (used when target_tm_min/max below are
+    # omitted): each primer sits exactly forward/reverse_offset_bp outside
+    # its arm, exactly forward/reverse_primer_length_bp long.
     forward_offset_bp: int = 200
-    forward_primer_length_bp: int = 21
     reverse_offset_bp: int = 200
+    forward_primer_length_bp: int = 21
     reverse_primer_length_bp: int = 21
+    # Auto-offset-and-length-by-Tm: when target_tm_min/max are both given,
+    # the fixed values above are ignored. BOTH the offset (searched across
+    # [*_offset_min_bp, *_offset_max_bp]) and the length (searched the same
+    # way Outer/Junction/fixed-offset Confirmation Primers already do, 15-45bp)
+    # are free to vary — every combination in that 2D space is a candidate —
+    # until one is found whose Tm (NEB nearest-neighbor math, same engine as
+    # Step 7/Outer/Junction Primers) lands inside [target_tm_min,
+    # target_tm_max] AND passes the GC-clamp rule. Offsets are tried from
+    # *_offset_max_bp down to *_offset_min_bp (preferring the safer, further-
+    # from-the-edit distance first, only shrinking if needed); if nothing in
+    # the whole space satisfies both conditions, falls back to whichever
+    # (offset, length) landed closest to the middle of the Tm range.
+    forward_offset_min_bp: int = 150
+    forward_offset_max_bp: int = 200
+    reverse_offset_min_bp: int = 150
+    reverse_offset_max_bp: int = 200
+    target_tm_min: Optional[float] = None
+    target_tm_max: Optional[float] = None
+    polymerase: str = "phusion_hf"
+    primer_conc_nM: Optional[float] = None
 
 
 class ConfirmationPrimersOut(BaseModel):
@@ -512,8 +777,14 @@ class ConfirmationPrimersOut(BaseModel):
     reverse_primer: str
     forward_offset_bp: int
     forward_primer_length_bp: int
+    forward_tm: Optional[float] = None
     reverse_offset_bp: int
     reverse_primer_length_bp: int
+    reverse_tm: Optional[float] = None
+    anneal_at: Optional[float] = None
+    primer_conc_nM: Optional[float] = None
+    polymerase_description: str = ""
+    warnings: List[str] = []
 
 
 class SopCodeEmployeeOut(BaseModel):
@@ -526,6 +797,10 @@ class SopCodeSuggestionOut(BaseModel):
     employee_id: str
     sequence: int
     year: int
+
+
+class SopCodeVerifyOut(BaseModel):
+    exists: bool
 
 
 class Cbs7435SearchIn(BaseModel):
@@ -545,6 +820,14 @@ class Cbs7435SearchOut(BaseModel):
     gene_symbol: Optional[str] = None
     locus_tag: Optional[str] = None
     gene_id: Optional[str] = None
+
+
+class InsertPart(BaseModel):
+    # One named piece of a multi-part insert (e.g. "C11 promoter", "ERV29",
+    # "AOX1 terminator") — concatenated in order between the two arms.
+    # Junction primers are then designed at every boundary, not just one.
+    name: str
+    sequence: str
 
 
 class HomologyArmsIn(BaseModel):
@@ -581,6 +864,27 @@ class HomologyArmsIn(BaseModel):
     # downstream for knock-in (insert required) — and persists to the run.
     build_full_donor: bool = False
     insert_sequence: Optional[str] = None
+    # Multi-part insert (e.g. promoter + gene + terminator) — when given,
+    # takes precedence over insert_sequence for both the full donor sequence
+    # and where Junction Primers puts each seam.
+    insert_parts: Optional[List[InsertPart]] = None
+    # The vector you're cloning the donor into (e.g. pUC19), linearized at
+    # the insertion site — its own END sits against the upstream arm's
+    # start, its own START sits against the downstream arm's end (same
+    # backbone plays both outer seams, since a plasmid is circular). When
+    # given, Outer Primers gets a homologous tail copied from this backbone
+    # instead of being a plain slice off the arm — verified against a real
+    # donor's own primers (176/177 amplify the pUC19 backbone; the outer
+    # primers carry a matching tail so the two PCR products can be fused by
+    # Gibson Assembly / overlap-extension).
+    vector_backbone_sequence: Optional[str] = None
+
+    # Display names for the two arms in the donor GenBank's own features —
+    # same "user can rename it" flexibility as the Primer Set, just simpler
+    # (there's only ever one of each, so no separate lock step) — defaults
+    # to "Upstream/Downstream homology arm" when left blank.
+    upstream_arm_name: Optional[str] = None
+    downstream_arm_name: Optional[str] = None
 
 
 class HomologyArmsOut(BaseModel):
@@ -589,6 +893,8 @@ class HomologyArmsOut(BaseModel):
     strand: str
     gene_start: Optional[int] = None
     gene_end: Optional[int] = None
+    gene_symbol: Optional[str] = None
+    locus_tag: Optional[str] = None
     gene_sequence: Optional[str] = None
     gene_len: Optional[int] = None
     cut_site: Optional[int] = None
@@ -599,4 +905,8 @@ class HomologyArmsOut(BaseModel):
     upstream_len: int
     downstream_len: int
     insert_sequence: Optional[str] = None
+    insert_parts: Optional[List[InsertPart]] = None
     full_donor_sequence: Optional[str] = None
+    vector_backbone_sequence: Optional[str] = None
+    upstream_arm_name: Optional[str] = None
+    downstream_arm_name: Optional[str] = None

@@ -6,25 +6,34 @@ from ..services import sop_service
 
 router = APIRouter(prefix="/api/runs/{run_id}/sop", tags=["sop"])
 
+_RENDERERS = {
+    "grna": sop_service.render_grna_sop_html,
+    "homology": sop_service.render_homology_sop_html,
+}
 
-@router.get("/preview", response_class=HTMLResponse)
-def preview_sop(run_id: str):
+
+@router.get("/{kind}/preview", response_class=HTMLResponse)
+def preview_sop(run_id: str, kind: str):
+    if kind not in _RENDERERS:
+        raise HTTPException(404, f"Unknown SOP kind '{kind}'")
     try:
         run = store.get(run_id)
     except KeyError:
         raise HTTPException(404, "Run not found")
-    return HTMLResponse(sop_service.render_sop_html(run))
+    return HTMLResponse(_RENDERERS[kind](run))
 
 
-@router.get("/download")
-def download_sop(run_id: str, request: Request):
+@router.get("/{kind}/download")
+def download_sop(run_id: str, kind: str, request: Request):
+    if kind not in _RENDERERS:
+        raise HTTPException(404, f"Unknown SOP kind '{kind}'")
     try:
         run = store.get(run_id)
     except KeyError:
         raise HTTPException(404, "Run not found")
 
-    pdf_bytes = sop_service.render_sop_pdf(run, str(request.base_url))
-    filename = f"SOP_{run.project_code or run.run_id}.pdf".replace(" ", "_")
+    pdf_bytes = sop_service.render_sop_pdf(run, kind, str(request.base_url))
+    filename = f"SOP_{kind}_{run.project_code or run.run_id}.pdf".replace(" ", "_")
     return Response(
         content=pdf_bytes,
         media_type="application/pdf",

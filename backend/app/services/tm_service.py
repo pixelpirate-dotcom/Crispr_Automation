@@ -6,9 +6,7 @@ locally against real primer pairs before integrating.
 from polymerase_tm import (
     POLYMERASES,
     BUFFERS,
-    additive_recommendation,
     calc_nn_raw,
-    check_pair,
     list_polymerases,
     owczarzy_correction,
 )
@@ -84,6 +82,77 @@ def _tm_at_conc(seq: str, polymerase: str, primer_conc_nM: float) -> int:
     return round(owczarzy_correction(raw, seq, salt))
 
 
+def gc_clamp_ok(seq: str, last_n: int = 5, min_gc_pct: float = 30.0, from_start: bool = False) -> bool:
+    """GC-clamp rule: the primer's 3' base must be G/C, and its last `last_n`
+    bases must be >= min_gc_pct GC. `seq` is expected to already be in the
+    primer's own 5'->3' orientation (pass the actual primer string) — unless
+    from_start=True, for checking a TEMPLATE window that still needs
+    reverse-complementing to become the actual primer (e.g. `arm[-n:]` for a
+    reverse primer): complementing preserves G<->C membership but flips
+    which physical end becomes the primer's 3' end, so the check flips to
+    the window's start instead of computing the reverse complement just to
+    check a percentage that doesn't care about order.
+    """
+    if not seq:
+        return False
+    edge_base = seq[0] if from_start else seq[-1]
+    if edge_base not in "GC":
+        return False
+    tail = seq[:last_n] if from_start else seq[-last_n:]
+    if not tail:
+        return False
+    return (sum(1 for b in tail if b in "GC") / len(tail)) * 100 >= min_gc_pct
+
+
+def find_length_for_tm(get_window, min_len: int, max_len: int, polymerase: str,
+                        primer_conc_nM: float, tm_min: float, tm_max: float,
+                        require_gc_clamp: bool = False, clamp_from_start: bool = False):
+    """Grows a primer length from min_len to max_len — `get_window(length)`
+    returns the bp window to Tm-check at that length (e.g. an arm's first N
+    bases) — until its Tm lands inside [tm_min, tm_max]. Tm is the same for
+    a window and its reverse complement (same duplex), so callers needing
+    the actual reverse-primer sequence do that conversion themselves; this
+    only searches for the right length. Falls back to whichever length
+    lands closest to the range's midpoint if none land inside it exactly
+    (e.g. a GC-content jump skips straight over the window between lengths).
+
+    When require_gc_clamp is set, prefers the shortest in-range length that
+    also passes gc_clamp_ok (see clamp_from_start there) over one that
+    merely lands in the Tm range — but still returns a Tm-range match (or
+    the closest-to-midpoint fallback) rather than nothing if no length
+    manages both at once. Returns (length, tm, gc_clamp_ok_for_that_length)
+    so the caller can warn when the clamp couldn't actually be satisfied.
+    """
+    if polymerase not in POLYMERASES:
+        raise ValueError(f"Unknown polymerase '{polymerase}'")
+    if max_len < min_len:
+        raise ValueError(f"Source region is too short for a {min_len}bp+ primer")
+
+    mid = (tm_min + tm_max) / 2
+    best_in_range = None
+    best_in_range_clamped = None
+    best_overall = None
+    for length in range(min_len, max_len + 1):
+        window = get_window(length)
+        tm = _tm_at_conc(window, polymerase, primer_conc_nM)
+        clamp_ok = gc_clamp_ok(window, from_start=clamp_from_start)
+        in_range = tm_min <= tm <= tm_max
+        if in_range:
+            if best_in_range is None:
+                best_in_range = (length, tm, clamp_ok)
+            if clamp_ok and best_in_range_clamped is None:
+                best_in_range_clamped = (length, tm, clamp_ok)
+        dist = abs(tm - mid)
+        if best_overall is None or dist < best_overall[3]:
+            best_overall = (length, tm, clamp_ok, dist)
+
+    if require_gc_clamp and best_in_range_clamped is not None:
+        return best_in_range_clamped
+    if best_in_range is not None:
+        return best_in_range
+    return best_overall[0], best_overall[1], best_overall[2]
+
+
 def _ta_at_conc(seq1: str, seq2: str, polymerase: str, primer_conc_nM: float, dmso_pct: float = 0):
     """Reimplements the library's `ta()` using our concentration-aware Tm."""
     t1 = _tm_at_conc(seq1, polymerase, primer_conc_nM)
@@ -142,8 +211,6 @@ def _check_pair_at_conc(fwd: str, rev: str, polymerase: str, primer_conc_nM: flo
     if gc_r < 30 or gc_r > 70:
         warnings.append(f"Reverse primer GC content ({gc_r:.0f}%) is outside ideal range (30-70%).")
 
-    additive = additive_recommendation(fwd, rev, polymerase=polymerase)
-
     return {
         "fwd_seq": fwd,
         "rev_seq": rev,
@@ -159,17 +226,17 @@ def _check_pair_at_conc(fwd: str, rev: str, polymerase: str, primer_conc_nM: flo
         "dmso_pct": 0,
         "compatible": len(warnings) == 0 or all("minor" in w.lower() for w in warnings),
         "warnings": warnings,
-        "additive": additive,
     }
 
 
 def compute_tm(primer1: str, primer2: str, polymerase: str, primer_conc_nM: float = None):
-    """primer_conc_nM=None uses the library's own default check_pair() path
-    (unchanged, already verified against real NEB output). Passing a value
-    switches to the concentration-aware reimplementation above.
+    """primer_conc_nM=None falls back to the polymerase's own default
+    concentration (POLYMERASES[polymerase]["conc"]), then always runs the
+    concentration-aware reimplementation above — rather than the library's
+    own check_pair(), which pulls in primer3's calc_hairpin() and throws for
+    any primer over 60bp (real Cas9 junction primers routinely exceed that).
     """
     fwd = primer1.strip()
     rev = primer2.strip()
-    if primer_conc_nM is None:
-        return check_pair(fwd, rev, polymerase=polymerase)
-    return _check_pair_at_conc(fwd, rev, polymerase, primer_conc_nM)
+    conc = primer_conc_nM if primer_conc_nM is not None else POLYMERASES[polymerase]["conc"]
+    return _check_pair_at_conc(fwd, rev, polymerase, conc)

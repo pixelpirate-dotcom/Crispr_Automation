@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from . import store
 from .routers import (
     analysis,
     cassette,
@@ -27,6 +28,14 @@ from .routers import (
 )
 
 app = FastAPI(title="ChopTop", description="CHOPCHOP + CCTop gRNA design pipeline for K. phaffii")
+
+
+@app.on_event("startup")
+def _reload_runs_from_disk():
+    # Reloads every in-progress run saved under RUNS_DIR (the persistent
+    # /data volume) back into memory — so a deploy/restart, which wipes the
+    # in-memory run store, doesn't actually lose anyone's work in progress.
+    store.load_all_from_disk()
 
 app.add_middleware(
     CORSMiddleware,

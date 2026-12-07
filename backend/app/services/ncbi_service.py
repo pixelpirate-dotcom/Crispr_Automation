@@ -12,11 +12,13 @@ real NCBI responses before being wired in:
   a real query sequence.
 """
 import html
+import io
 import re
 import xml.etree.ElementTree as ET
 from typing import Optional
 
 import requests
+from Bio import SeqIO
 from Bio.Seq import Seq
 
 EUTILS_BASE = "https://eutils.ncbi.nlm.nih.gov/entrez/eutils"
@@ -191,11 +193,26 @@ def fetch_homology_arms(gene_id: Optional[str] = None, accession: Optional[str] 
     upstream_arm, gene_sequence, downstream_arm = _split_homology_region(
         loc["accession"], loc["strand"], loc["start"], loc["end"], upstream_bp, downstream_bp,
     )
+    # Gene symbol + locus tag for the Homology Arm SOP's own "Gene targeted"/
+    # "Locus chosen" rows — a second, small feature-table fetch (same one
+    # resolve_gene_at_location already does for the CBS 7435 flow) rather
+    # than something resolve_gene_location's own gene_table lookup returns.
+    # Best-effort: a knock-out built from a bare accession+coordinates pair
+    # (no Gene ID) can still succeed even if this extra lookup fails.
+    gene_symbol = locus_tag = None
+    try:
+        extra = resolve_gene_at_location(loc["accession"], loc["start"], loc["end"])
+        gene_symbol = extra.get("gene_symbol")
+        locus_tag = extra.get("locus_tag")
+    except (requests.RequestException, ValueError):
+        pass
     return {
         "accession": loc["accession"],
         "strand": loc["strand"],
         "gene_start": loc["start"],
         "gene_end": loc["end"],
+        "gene_symbol": gene_symbol,
+        "locus_tag": locus_tag,
         "upstream_arm": upstream_arm,
         "gene_sequence": gene_sequence,
         "downstream_arm": downstream_arm,
@@ -246,6 +263,86 @@ def link_accession_to_gene_id(accession: str) -> Optional[str]:
         if links:
             return links[0]
     return None
+
+
+def fetch_protein_for_gene_id(gene_id: str) -> Optional[dict]:
+    """Auto-fills Step 2.5's protein sequence when a gene is selected —
+    elink (db=gene -> db=protein) finds whichever protein record(s) NCBI
+    has cross-referenced from this Gene ID, then efetch pulls the first
+    one's real FASTA (header used as the protein description, same as a
+    user pasting it in by hand). Returns None when the gene has no linked
+    protein record at all (e.g. a pseudogene/ncRNA), same "no link" case
+    link_accession_to_gene_id already handles for accessions.
+    """
+    r = requests.get(f"{EUTILS_BASE}/elink.fcgi", params=_eutils_params(
+        dbfrom="gene", db="protein", id=gene_id, retmode="json",
+    ), timeout=20)
+    r.raise_for_status()
+    linksets = r.json().get("linksets", [])
+    protein_id = None
+    if linksets:
+        for linksetdb in linksets[0].get("linksetdbs", []):
+            links = linksetdb.get("links") or []
+            if links:
+                protein_id = links[0]
+                break
+    if not protein_id:
+        return None
+
+    r2 = requests.get(f"{EUTILS_BASE}/efetch.fcgi", params=_eutils_params(
+        db="protein", id=protein_id, rettype="fasta", retmode="text",
+    ), timeout=30)
+    r2.raise_for_status()
+    result = _parse_fasta(r2.text)
+    result["protein_id"] = protein_id
+    return result
+
+
+def fetch_cds_translation_at_location(accession: str, start: int, end: int) -> Optional[dict]:
+    """Fallback protein source for when a gene has no NCBI Gene-database
+    cross-reference at all (common for CBS 7435 strain loci — see
+    fetch_protein_for_gene_id's own docstring/the elink-based path this
+    complements): fetches the GenBank-FORMAT record (not plain FASTA) for
+    this accession/coordinate range and reads a CDS feature's own
+    /translation qualifier directly. That annotation is independent of the
+    separate Gene database link — CBS 7435's genome submission is fully
+    CDS-annotated even where no Gene ID exists. A small padding window is
+    fetched around [start, end] so the CDS feature (which may not align
+    exactly to the gene boundary reported by the CBS 7435 search) is fully
+    captured, then whichever CDS overlaps the actual requested region the
+    most is used — not just the first CDS in the window, which could belong
+    to a neighboring gene caught by the padding.
+    """
+    pad = 200
+    seq_start = max(1, start - pad)
+    seq_stop = end + pad
+    r = requests.get(f"{EUTILS_BASE}/efetch.fcgi", params=_eutils_params(
+        db="nuccore", id=accession, rettype="gb", retmode="text",
+        seq_start=seq_start, seq_stop=seq_stop,
+    ), timeout=30)
+    r.raise_for_status()
+    record = SeqIO.read(io.StringIO(r.text), "genbank")
+
+    # The fetched record's own coordinates are local to [seq_start, seq_stop]
+    # — reproject the actual requested [start, end] into that same local,
+    # 0-based frame to measure overlap against each CDS feature.
+    target_lo, target_hi = start - seq_start, end - seq_start
+    best_feature, best_overlap = None, 0
+    for feature in record.features:
+        if feature.type != "CDS" or "translation" not in feature.qualifiers:
+            continue
+        f_lo, f_hi = int(feature.location.start), int(feature.location.end)
+        overlap = min(f_hi, target_hi) - max(f_lo, target_lo)
+        if overlap > best_overlap:
+            best_overlap, best_feature = overlap, feature
+
+    if not best_feature:
+        return None
+    translation = best_feature.qualifiers["translation"][0]
+    product = (best_feature.qualifiers.get("product") or [None])[0]
+    protein_id = (best_feature.qualifiers.get("protein_id") or [None])[0]
+    header = " ".join(p for p in (protein_id, product) if p) or "CDS translation"
+    return {"header": header, "sequence": translation, "protein_id": protein_id}
 
 
 _FEATURE_LINE_RE = re.compile(r"^[<>]?\d+\t[<>]?\d+\t(\S+)$")

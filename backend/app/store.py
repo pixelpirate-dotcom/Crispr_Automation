@@ -1,6 +1,7 @@
+import json
 import os
 import uuid
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from typing import Optional
 
 import pandas as pd
@@ -45,6 +46,63 @@ class Run:
     protein_links: list = field(default_factory=list)
     protein_sequence: str = ""
 
+    # Admin/record-keeping rows the "Design gRNA" SOP template asks for that
+    # the app has no computed source for — plain user-entered text from
+    # Step 1, carried through to the SOP the same way employee_name etc. are.
+    approver: str = ""
+    reviewer: str = ""
+    project_goal: str = ""
+    reference_paper: str = ""
+    antibiotic_marker: str = ""
+    template_name: str = ""
+    plasmid_name: str = ""
+    glycerol_stock: str = ""
+
+    # Step 8's "Magenta plasmid construction details" checklist.
+    magenta_grna_replaced: str = ""
+    magenta_orientation_checked: str = ""
+    magenta_six_bp_checked: str = ""
+    magenta_antibiotic_marker: str = ""
+    magenta_annealing_temp: str = ""
+    magenta_sequencing_primer: str = ""
+
+    # Homology Arm SOP rows the app has no other computed source for — plain
+    # user-entered text/Y-N from Step 9's own "SOP details" section, same
+    # "admin/record-keeping" idea as the Magenta checklist above. A few rows
+    # this template also asks for ("Overexpression or Deletion?", "Gene
+    # sequence", "Gene targeted") are instead derived/reused from data the
+    # app already has (arm_strategy, arms["gene_sequence"], gene_description)
+    # — see sop_service.render_homology_sop_html.
+    hom_alignment_checked: str = ""
+    hom_parent_px_strain: str = ""
+    hom_antibiotic_resistance_parent: str = ""
+    hom_grna_plasmid: str = ""
+    hom_construct_gene: str = ""
+    hom_construct_promoter: str = ""
+    hom_construct_terminator: str = ""
+    hom_construct_has_antibiotic_cassette: str = ""
+    hom_construct_antibiotic_cassette_marker: str = ""
+    hom_snapgene_file: str = ""
+    hom_vector_backbone_template: str = ""
+    hom_insert1_template: str = ""
+    hom_insert2_template: str = ""
+    hom_insert3_template: str = ""
+    hom_insert4_template: str = ""
+    hom_restriction_digestion_confirmation: str = ""
+    hom_sequencing_primers_region: str = ""
+    # Manual fill-ins for the deletion-cassette table's rows with no
+    # computed source (Recommended additions, Expected sizes, Amplicon
+    # size) — {row_key: [6 values, one per column in del_cols' order]}.
+    # See sop_service.py's _HOM_DELETION_MANUAL_ROWS for the row_key list.
+    hom_deletion_manual: dict = field(default_factory=dict)
+    hom_strategy_description: str = ""
+    hom_px_strain_amplification: str = ""
+    hom_other_expected_positive: str = ""
+    hom_other_expected_negative: str = ""
+    hom_comment: str = ""
+    hom_project_folder_link: str = ""
+    hom_overexpr_manual: dict = field(default_factory=dict)
+
     # Genomic provenance of seq_clean, when it came from an NCBI fetch in
     # Step 2 — see schemas.CreateRunIn for details.
     source_accession: str = ""
@@ -69,6 +127,9 @@ class Run:
 
 _RUNS: dict[str, Run] = {}
 
+_STATE_FILENAME = "run_state.json"
+_CHOPCHOP_DF_FILENAME = "chopchop_df.csv"
+
 
 def new_run_dir() -> tuple[str, str]:
     run_id = uuid.uuid4().hex[:12]
@@ -79,9 +140,56 @@ def new_run_dir() -> tuple[str, str]:
 
 def save(run: Run) -> None:
     _RUNS[run.run_id] = run
+    _persist_to_disk(run)
 
 
 def get(run_id: str) -> Run:
     if run_id not in _RUNS:
         raise KeyError(f"Unknown run_id: {run_id}")
     return _RUNS[run_id]
+
+
+def _persist_to_disk(run: Run) -> None:
+    """Writes this run's full state to its own run_dir as plain JSON (+ a CSV
+    twin for chopchop_df, the one field that isn't JSON-serializable) — no
+    database, just the filesystem: run_dir already lives on the persistent
+    /data volume (see docker-compose.yml), so a container restart/redeploy
+    (which wipes the in-memory _RUNS dict) can reload every in-progress run
+    from here instead of losing it (see load_all_from_disk, called at
+    startup). Best-effort: a write failure here shouldn't break whatever
+    request triggered it, so it's logged rather than raised.
+    """
+    try:
+        data = dict(run.__dict__)
+        data.pop("chopchop_df", None)
+        with open(os.path.join(run.run_dir, _STATE_FILENAME), "w", encoding="utf-8") as f:
+            json.dump(data, f)
+        if run.chopchop_df is not None:
+            run.chopchop_df.to_csv(os.path.join(run.run_dir, _CHOPCHOP_DF_FILENAME), index=False)
+    except Exception as e:
+        print(f"[store] Failed to persist run {run.run_id} to disk: {e}")
+
+
+def load_all_from_disk() -> None:
+    """Called once at startup — repopulates _RUNS from whatever run_dirs
+    already exist under RUNS_DIR. A run folder with no run_state.json (never
+    saved, or killed mid-write) is just skipped, not treated as fatal —
+    same for a folder that fails to parse.
+    """
+    if not os.path.isdir(config.RUNS_DIR):
+        return
+    known_fields = {f.name for f in fields(Run)}
+    for run_id in os.listdir(config.RUNS_DIR):
+        run_dir = os.path.join(config.RUNS_DIR, run_id)
+        state_path = os.path.join(run_dir, _STATE_FILENAME)
+        if not os.path.isfile(state_path):
+            continue
+        try:
+            with open(state_path, encoding="utf-8") as f:
+                data = json.load(f)
+            data = {k: v for k, v in data.items() if k in known_fields}
+            csv_path = os.path.join(run_dir, _CHOPCHOP_DF_FILENAME)
+            data["chopchop_df"] = pd.read_csv(csv_path) if os.path.isfile(csv_path) else None
+            _RUNS[run_id] = Run(**data)
+        except Exception as e:
+            print(f"[store] Failed to reload run {run_id} from disk: {e}")

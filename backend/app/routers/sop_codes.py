@@ -3,7 +3,7 @@ from typing import List
 import requests
 from fastapi import APIRouter, HTTPException
 
-from ..schemas import SopCodeEmployeeOut, SopCodeSuggestionOut
+from ..schemas import SopCodeEmployeeOut, SopCodeSuggestionOut, SopCodeVerifyOut
 from ..services import sop_code_registry_service
 
 router = APIRouter(prefix="/api/sop-codes", tags=["sop-codes"])
@@ -26,3 +26,8 @@ def employees():
 @router.get("/suggest", response_model=SopCodeSuggestionOut)
 def suggest(employee_id: str):
     return _wrap(sop_code_registry_service.suggest_next_code, employee_id)
+
+
+@router.get("/verify", response_model=SopCodeVerifyOut)
+def verify(code: str):
+    return {"exists": _wrap(sop_code_registry_service.code_exists, code)}

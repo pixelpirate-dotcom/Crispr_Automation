@@ -19,11 +19,14 @@ def _to_out(run_id: str, entry: dict) -> DocumentOut:
         source_filename=entry["source_filename"],
         url=f"/api/runs/{run_id}/documents/{entry['id']}",
         has_idt_data=bool(entry.get("idt_data")),
+        primer_slot=entry.get("primer_slot", ""),
     )
 
 
 @router.post("", response_model=DocumentOut)
-async def upload_document(run_id: str, file: UploadFile = File(...), caption: str = Form("")):
+async def upload_document(
+    run_id: str, file: UploadFile = File(...), caption: str = Form(""), primer_slot: str = Form("")
+):
     try:
         run = store.get(run_id)
     except KeyError:
@@ -60,6 +63,7 @@ async def upload_document(run_id: str, file: UploadFile = File(...), caption: st
         "filename": filename,
         "source_filename": file.filename or "upload.mhtml",
         "caption": caption,
+        "primer_slot": primer_slot,
         "idt_data": idt_data,
     }
     run.documents.append(entry)

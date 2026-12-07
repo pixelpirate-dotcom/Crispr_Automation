@@ -11,6 +11,7 @@ from ..schemas import (
     NcbiBlastSubmitOut,
     NcbiFetchOut,
     NcbiGeneIdForAccessionOut,
+    NcbiProteinForGeneOut,
     NcbiSearchCandidate,
 )
 from ..services import ncbi_service
@@ -45,6 +46,18 @@ def search(term: str, organism: Optional[str] = None):
 @router.get("/gene/{gene_id}", response_model=NcbiFetchOut)
 def fetch_gene(gene_id: str, flank_bp: int = 0):
     return _wrap(ncbi_service.fetch_by_gene_id, gene_id, flank_bp)
+
+
+@router.get("/protein-for-gene/{gene_id}", response_model=NcbiProteinForGeneOut)
+def protein_for_gene(gene_id: str):
+    result = _wrap(ncbi_service.fetch_protein_for_gene_id, gene_id)
+    return result or {}
+
+
+@router.get("/protein-at-location", response_model=NcbiProteinForGeneOut)
+def protein_at_location(accession: str, start: int, end: int):
+    result = _wrap(ncbi_service.fetch_cds_translation_at_location, accession, start, end)
+    return result or {}
 
 
 @router.post("/blast/submit", response_model=NcbiBlastSubmitOut)
